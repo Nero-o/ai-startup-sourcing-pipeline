@@ -1,0 +1,19 @@
+# secrets
+.env
+service_account.json
+*service_account*.json
+
+# pipeline data (keep folder structure only)
+data/**
+!data/**/
+!data/**/.gitkeep
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/

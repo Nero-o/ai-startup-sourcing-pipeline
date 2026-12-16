@@ -1,0 +1,80 @@
+name: Weekly sourcing run
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"  # every Monday 07:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Skip writing to Google Sheets"
+        type: boolean
+        default: false
+
+# Never let two runs write to the sheet at the same time.
+concurrency:
+  group: weekly-sourcing
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      # One theme at a time: each job read-modify-writes the same sheet.
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        theme: [defense, space, cybersecurity]
+    env:
+      SEARCH_THEME: ${{ matrix.theme }}
+      SCORER: ${{ vars.SCORER || 'llm' }}
+      LLM_MODEL: ${{ vars.LLM_MODEL || 'claude-opus-5-5' }}
+      FUZZY_THRESHOLD: ${{ vars.FUZZY_THRESHOLD || '80' }}
+      OPENCORPORATES_API_TOKEN: ${{ secrets.OPENCORPORATES_API_TOKEN }}
+      RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+      RAPIDAPI_HOST: ${{ vars.RAPIDAPI_HOST }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      KEV_BASE_URL: ${{ vars.KEV_BASE_URL }}
+      KEV_API_KEY: ${{ secrets.KEV_API_KEY }}
+      GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: uv sync --all-extras --no-dev
+
+      # Score cache survives between weekly runs, so unchanged companies are not re-scored.
+      - uses: actions/cache@v4
+        with:
+          path: data/cache
+          key: scores-${{ matrix.theme }}-${{ github.run_id }}
+          restore-keys: scores-${{ matrix.theme }}-
+
+      - name: Write service account key
+        if: ${{ !inputs.dry_run }}
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          key_file="$RUNNER_TEMP/service_account.json"
+          printf '%s' "$GOOGLE_SERVICE_ACCOUNT_JSON" > "$key_file"
+          chmod 600 "$key_file"
+          echo "GOOGLE_SERVICE_ACCOUNT_FILE=$key_file" >> "$GITHUB_ENV"
+
+      - name: Run pipeline
+        run: uv run python -m startup_sourcing run ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      # data/ is gitignored, so keep each run's layers as an artifact for inspection/replay.
+      - name: Upload data layers
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-${{ matrix.theme }}-${{ github.run_id }}
+          path: |
+            data/raw
+            data/clean
+            data/scored
+            data/rejected
+          retention-days: 90
+          if-no-files-found: ignore

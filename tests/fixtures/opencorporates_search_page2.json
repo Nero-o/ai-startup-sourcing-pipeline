@@ -1,0 +1,52 @@
+{
+  "api_version": "0.4",
+  "results": {
+    "page": 2,
+    "per_page": 100,
+    "total_pages": 2,
+    "total_count": 5,
+    "companies": [
+      {
+        "company": {
+          "name": "NOVA DEFENSE SYSTEMS LLC",
+          "company_number": "L24000123",
+          "jurisdiction_code": "us_fl",
+          "incorporation_date": "2024-01-09",
+          "company_type": "Florida Limited Liability",
+          "inactive": false,
+          "current_status": "Active",
+          "opencorporates_url": "https://opencorporates.com/companies/us_fl/L24000123",
+          "industry_codes": [
+            {
+              "industry_code": {
+                "code": "336414",
+                "description": "Guided Missile and Space Vehicle Manufacturing",
+                "code_scheme_id": "us_naics_2022"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "company": {
+          "name": "NOVA DATA SYSTEMS LLC",
+          "company_number": "L24000456",
+          "jurisdiction_code": "us_fl",
+          "incorporation_date": "2024-02-11",
+          "company_type": "Florida Limited Liability",
+          "inactive": false,
+          "current_status": "Active",
+          "opencorporates_url": "https://opencorporates.com/companies/us_fl/L24000456"
+        }
+      },
+      {
+        "company": {
+          "name": "",
+          "company_number": "000000",
+          "jurisdiction_code": "us_fl",
+          "opencorporates_url": "https://opencorporates.com/companies/us_fl/000000"
+        }
+      }
+    ]
+  }
+}
